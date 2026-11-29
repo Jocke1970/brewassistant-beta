@@ -310,37 +310,26 @@ def test_coolant_monitor_requires_fresh_coolant_before_learning() -> None:
     snapshot = module.build_coolant_monitor_snapshot(
         coolant_temperature_c=5.0,
         coolant_observed_at=now - timedelta(minutes=6),
-        freezer_air_temperature_c=-2.0,
-        freezer_air_observed_at=now,
-        thermostat_state="cool",
-        thermostat_target_c=4.0,
-        thermostat_hvac_action="cooling",
         now=now,
     )
 
     assert snapshot["status"] == "awaiting_fresh_coolant"
     assert snapshot["learning_ready"] is False
     assert snapshot["control_allowed"] is False
-    assert snapshot["direct_freezer_switching"] is False
+    assert snapshot["direct_cooler_switching"] is False
 
 
-def test_coolant_monitor_keeps_generic_thermostat_as_freezer_owner() -> None:
+def test_coolant_monitor_ready_without_air_or_thermostat() -> None:
     module = _load_coolant_module()
     now = datetime(2026, 9, 24, 20, 0, tzinfo=timezone.utc)
 
     snapshot = module.build_coolant_monitor_snapshot(
         coolant_temperature_c=4.5,
         coolant_observed_at=now,
-        freezer_air_temperature_c=-1.0,
-        freezer_air_observed_at=now,
-        thermostat_state="cool",
-        thermostat_target_c=4.0,
-        thermostat_hvac_action="idle",
         now=now,
     )
 
     assert snapshot["status"] == "monitor_ready"
-    assert snapshot["thermostat"]["expected_owner"] == "home_assistant_generic_thermostat"
     assert snapshot["safe_setpoint_known"] is False
     assert snapshot["automatic_setpoint_changes"] is False
 
@@ -354,8 +343,6 @@ def test_gf30_coolant_entities_are_optional_config_mappings() -> None:
 
     for name in (
         "CONF_GF30_COOLANT_TEMP_ENTITY",
-        "CONF_GF30_FREEZER_AIR_TEMP_ENTITY",
-        "CONF_GF30_COOLANT_THERMOSTAT_ENTITY",
         "CONF_GF30_COOLER_POWER_ENTITY",
         "CONF_GF30_COOLER_SWITCH_ENTITY",
     ):
@@ -365,24 +352,24 @@ def test_gf30_coolant_entities_are_optional_config_mappings() -> None:
         assert name in sensor_source
 
     assert 'DEFAULT_GF30_COOLANT_TEMP_ENTITY = ""' in const_source
-    assert 'DEFAULT_GF30_FREEZER_AIR_TEMP_ENTITY = ""' in const_source
-    assert 'DEFAULT_GF30_COOLANT_THERMOSTAT_ENTITY = ""' in const_source
     assert 'DEFAULT_GF30_COOLER_POWER_ENTITY = ""' in const_source
     assert 'DEFAULT_GF30_COOLER_SWITCH_ENTITY = ""' in const_source
 
 
-def test_gf30_coolant_sensors_remain_read_only_and_thermostat_owned() -> None:
+def test_gf30_coolant_sensors_remain_read_only() -> None:
     sensor_source = GF30_SENSORS.read_text(encoding="utf-8")
     coolant_source = COOLANT.read_text(encoding="utf-8")
 
     assert 'key="gf30_coolant_status"' in sensor_source
     assert 'key="gf30_coolant_temperature"' in sensor_source
-    assert 'key="gf30_freezer_air_temperature"' in sensor_source
+    assert 'key="gf30_freezer_air_temperature"' not in sensor_source
+    assert 'key="gf30_freezer_air_minus_coolant"' not in sensor_source
+    assert 'key="gf30_coolant_thermostat_target"' not in sensor_source
     assert 'key="gf30_cooler_power"' in sensor_source
     assert 'key="gf30_cooler_switch_state"' in sensor_source
     assert "build_coolant_monitor_snapshot" in sensor_source
-    assert '"expected_owner": "home_assistant_generic_thermostat"' in coolant_source
-    assert '"direct_freezer_switching": False' in coolant_source
+    assert "home_assistant_generic_thermostat" not in coolant_source
+    assert '"direct_cooler_switching": False' in coolant_source
     assert "async_call(" not in coolant_source
 
 
@@ -479,17 +466,11 @@ def test_coolant_monitor_observes_power_and_switch_without_compressor_guess() ->
     snapshot = module.build_coolant_monitor_snapshot(
         coolant_temperature_c=19.8,
         coolant_observed_at=now,
-        freezer_air_temperature_c=21.8,
-        freezer_air_observed_at=now,
-        thermostat_state="cool",
-        thermostat_target_c=3.9,
-        thermostat_hvac_action="cooling",
         cooler_power_w=277.0,
         cooler_switch_state="on",
         now=now,
     )
 
-    assert snapshot["thermostat"]["cooling_demand"] is True
     assert snapshot["cooler"]["power_available"] is True
     assert snapshot["cooler"]["power_w"] == 277.0
     assert snapshot["cooler"]["switch_available"] is True
@@ -501,7 +482,7 @@ def test_coolant_monitor_observes_power_and_switch_without_compressor_guess() ->
     assert snapshot["safe_setpoint_known"] is False
     assert snapshot["coolant_mixture_verified"] is False
     assert snapshot["automatic_setpoint_changes"] is False
-    assert snapshot["direct_freezer_switching"] is False
+    assert snapshot["direct_cooler_switching"] is False
 
 
 def test_gf30_cooling_state_is_command_not_flow_proof() -> None:
@@ -523,3 +504,12 @@ def test_gf30_cooling_state_is_command_not_flow_proof() -> None:
     # but it must keep command/expected activity separate from physical flow.
     assert "pump_active" not in coolant_source
     assert 'key="gf30_cooling_pump_active"' not in sensor_source
+
+
+def test_gc2_optional_coolant_probe_does_not_prevent_power_observation() -> None:
+    module = _load_coolant_module()
+    snapshot = module.build_coolant_monitor_snapshot(cooler_power_w=150, cooler_switch_state="on")
+    assert snapshot["status"] == "coolant_not_observed"
+    assert snapshot["cooler"]["power_w"] == 150
+    assert snapshot["control_allowed"] is False
+    assert snapshot["learning_ready"] is False

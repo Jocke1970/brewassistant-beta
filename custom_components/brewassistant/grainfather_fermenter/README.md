@@ -34,21 +34,11 @@ GF30 controller
   -> local heater and automatic cooling-pump logic
 
 separate coolant loop:
-fermentation/GF30 beer target
-  -> future adaptive cooling headroom
-  -> future coolant target (safe min/max clamped)
-  -> HA generic_thermostat
-  -> freezer -> coolant reservoir
+  GC2 internal regulation -> coolant reservoir -> GF30 cooling jacket
 ```
 
-Design decision for the future active coolant path: BrewAssistant should not try to keep the reservoir at one permanently cold temperature. The intended target is the **warmest coolant temperature that still gives the GF30 enough cooling authority** for the current fermentation phase. Conceptually:
 
-```text
-coolant_target = gf30_beer_target - adaptive_cooling_headroom
-coolant_target = clamp(coolant_target, verified_min_safe, verified_max_useful)
-```
-
-The headroom may later differ between stable fermentation, active ramp-down and cold crash, and may be refined from validated thermal-learning data. The GF30 controller still owns cooling demand and its circulation pump; BrewAssistant must not create a competing pump-control path.
+GC2 owns coolant regulation. BrewAssistant observes optional coolant temperature and external supply telemetry only. GF30 owns cooling demand; there is no parallel pump-control path.
 
 ## Implemented now
 
@@ -81,7 +71,7 @@ Important invariants:
 - disagreement never silently selects one sensor as the winner;
 - the manual reference is not converted into an actuator source;
 - the result always exposes `control_allowed: false`;
-- no Home Assistant service call, pump command, freezer command or Grainfather write exists in this path.
+- no Home Assistant service call, pump command, GC2 command or Grainfather write exists in this path.
 
 The initial diagnostic defaults are 15 minutes maximum observation age and 0.5 °C agreement tolerance. They are explicit function parameters, not physical safety limits or calibration claims.
 
@@ -117,9 +107,9 @@ no_fresh_temperature
 
 The safe-point becomes `dual_fresh_agree` only when both observations are fresh and within the current diagnostic tolerance. This is a diagnostic safe-point, not permission to actuate hardware and not an automatic source-selection rule.
 
-### Coolant/freezer contract prepared
+### GC2 coolant contract
 
-`coolant.py` contains a pure read-only contract for coolant temperature, freezer-air temperature and `generic_thermostat` telemetry. It explicitly keeps `generic_thermostat` as freezer owner and refuses to claim a safe coolant setpoint before medium/freeze limits are physically verified.
+`coolant.py` provides optional read-only coolant temperature and supply monitoring. Missing coolant telemetry is not a GC2 fault.
 
 ### Optional coolant entity mapping
 
@@ -127,11 +117,9 @@ BrewAssistant options now expose three deliberately blank mappings:
 
 ```text
 gf30_coolant_temp_entity
-gf30_freezer_air_temp_entity
-gf30_coolant_thermostat_entity
 ```
 
-Leaving them blank is valid. When real sensors exist, selecting those entities automatically enables the read-only coolant diagnostics; no guessed entity IDs are embedded in the backend. The coolant snapshot uses source `last_updated` for freshness and reads the thermostat's target temperature / `hvac_action` only as telemetry.
+Leaving them blank is valid. When real sensors exist, selecting those entities automatically enables the read-only coolant diagnostics; no guessed entity IDs are embedded in the backend. The coolant snapshot uses source `last_updated` for freshness.
 
 Two additional optional read-only mappings are available:
 
@@ -276,7 +264,7 @@ Physical coolant flow   -> not directly verified
 
 BrewAssistant may use `binary_sensor.grainfather_gf30_cooling` to start a cooling-response observation window, but must not treat it as proof of physical flow, connected hoses, available coolant, or successful heat transfer. In this installation the earliest expected thermal evidence is normally a rise in `sensor.glycolchiller_liquid`, followed later by a fall in GF30/wort temperature. An initial 5–10 minute response window is a field-test hypothesis, not a hard-coded safety constant.
 
-The DIY coolant/freezer path is separate: Home Assistant `generic_thermostat` is intended to own freezer on/off using the coolant temperature sensor once the hardware exists and has been validated. The thermal-learning layer must not bypass that thermostat. A future BrewAssistant coolant-target bridge may adjust only the thermostat target, within physically verified bounds; it must not switch the freezer directly.
+GC2 owns its internal coolant regulation. BrewAssistant never switches its supply or controls its setpoint.
 
 ## Relationship to existing chamber backend
 
@@ -308,7 +296,7 @@ The first useful test can run without Grainfather cloud/controller access:
 5. repeat during cooling so later learning can see delta and response over time;
 6. do not infer GF30 internal-sensor behavior until that sensor actually becomes available in Home Assistant.
 
-This is measurement/characterization only. It does not validate the future GF30 controller target bridge, pump behavior, coolant thermostat or freezer fail-safe.
+This is measurement/characterization only. It does not validate the future GF30 controller target bridge, pump behavior, GC2 operation.
 
 ## Live-GF30 validation after Wi-Fi arrives
 
@@ -322,7 +310,7 @@ Before enabling any target write, verify:
 6. cloud write-to-readback latency;
 7. GF30 automatic cooling-pump behavior;
 8. behavior during ramps, diacetyl rest and cold crash;
-9. interaction with the separate coolant/freezer thermostat.
+9. GC2 supply telemetry and optional coolant temperature.
 
 After that validation the next implementation step is the selected-provider/supervised target bridge plus read-only coolant learning.
 
@@ -331,7 +319,7 @@ After that validation the next implementation step is the selected-provider/supe
 1. Keep GF30 fermenter support separate from the reserved Grainfather hot-side adapter.
 2. `fermentation_tracking` owns fermentation progression and desired beer temperature.
 3. GF30's local controller owns its heater and automatic cooling-pump logic.
-4. Freezer control belongs to the separate coolant `generic_thermostat`, not direct thermal-learning commands.
+4. GC2 owns coolant regulation; BrewAssistant is read-only.
 5. Pill and GF30 internal temperature are complementary observations; disagreement is surfaced, not silently resolved.
 6. No physical control is considered verified until real entity/readback/failure behavior has been field-tested.
 

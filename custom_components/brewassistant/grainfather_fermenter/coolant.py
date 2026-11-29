@@ -1,10 +1,4 @@
-"""Read-only coolant/freezer monitoring helpers for GF30.
-
-The physical ownership contract is fixed:
-- GF30 controller owns beer-temperature regulation and its cooling pump.
-- Home Assistant generic_thermostat will own freezer ON/OFF.
-- BrewAssistant observes and learns; this module never writes the freezer.
-"""
+"""Read-only GC2 coolant and supply monitoring. GF30 owns beer temperature; GC2 owns coolant regulation. No actuator commands."""
 
 from __future__ import annotations
 
@@ -83,17 +77,12 @@ def build_coolant_monitor_snapshot(
     *,
     coolant_temperature_c: Any = None,
     coolant_observed_at: datetime | None = None,
-    freezer_air_temperature_c: Any = None,
-    freezer_air_observed_at: datetime | None = None,
-    thermostat_state: str | None = None,
-    thermostat_target_c: Any = None,
-    thermostat_hvac_action: str | None = None,
     cooler_power_w: Any = None,
     cooler_switch_state: str | None = None,
     now: datetime | None = None,
     freshness_seconds: int = DEFAULT_LOCAL_FRESHNESS_SECONDS,
 ) -> dict[str, Any]:
-    """Build a normalized read-only coolant/freezer snapshot.
+    """Build a normalized read-only GC2 coolant snapshot.
 
     This function intentionally does not define safe coolant setpoints. Those
     depend on the actual coolant mixture and field validation.
@@ -109,36 +98,16 @@ def build_coolant_monitor_snapshot(
         now=current,
         freshness_seconds=freshness_seconds,
     )
-    freezer_air = _temperature_observation(
-        source="freezer_air",
-        value=freezer_air_temperature_c,
-        observed_at=freezer_air_observed_at,
-        now=current,
-        freshness_seconds=freshness_seconds,
-    )
-
-    target_c = _float(thermostat_target_c)
-    air_coolant_delta_c: float | None = None
-    if coolant["fresh"] and freezer_air["fresh"]:
-        air_coolant_delta_c = (
-            float(freezer_air["temperature_c"])
-            - float(coolant["temperature_c"])
-        )
-
-    if not coolant["fresh"]:
-        status = "awaiting_fresh_coolant"
-        reason = "Coolant temperature is missing, invalid, future-dated or stale"
-    elif freezer_air["fresh"]:
+    if coolant["fresh"]:
         status = "monitor_ready"
-        reason = "Coolant and freezer-air temperatures are fresh"
+        reason = "Coolant temperature is fresh"
+    elif coolant_temperature_c is None and coolant_observed_at is None:
+        status = "coolant_not_observed"
+        reason = "Optional coolant temperature is not observed"
     else:
-        status = "coolant_ready_air_degraded"
-        reason = "Coolant temperature is fresh; freezer-air diagnostics are unavailable"
+        status = "awaiting_fresh_coolant"
+        reason = "Coolant temperature is invalid, future-dated or stale"
 
-    thermostat_available = (
-        thermostat_state is not None
-        and str(thermostat_state).strip().lower() not in INVALID_STATES
-    )
     power_w = _float(cooler_power_w)
     switch_state_normalized = (
         str(cooler_switch_state).strip().lower()
@@ -154,11 +123,6 @@ def build_coolant_monitor_snapshot(
         if switch_available
         else None
     )
-    cooling_demand = (
-        str(thermostat_hvac_action).strip().lower() == "cooling"
-        if thermostat_hvac_action is not None
-        else None
-    )
 
     return {
         "mode": "gf30_coolant_monitor",
@@ -167,20 +131,6 @@ def build_coolant_monitor_snapshot(
         "status": status,
         "reason": reason,
         "coolant": coolant,
-        "freezer_air": freezer_air,
-        "freezer_air_minus_coolant_c": (
-            round(air_coolant_delta_c, 3)
-            if air_coolant_delta_c is not None
-            else None
-        ),
-        "thermostat": {
-            "available": thermostat_available,
-            "state": thermostat_state,
-            "target_temperature_c": target_c,
-            "hvac_action": thermostat_hvac_action,
-            "cooling_demand": cooling_demand,
-            "expected_owner": "home_assistant_generic_thermostat",
-        },
         "cooler": {
             "power_available": power_w is not None,
             "power_w": power_w,
@@ -198,5 +148,5 @@ def build_coolant_monitor_snapshot(
         "safe_setpoint_known": False,
         "coolant_mixture_verified": False,
         "automatic_setpoint_changes": False,
-        "direct_freezer_switching": False,
+        "direct_cooler_switching": False,
     }

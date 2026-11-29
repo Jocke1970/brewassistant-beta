@@ -15,10 +15,8 @@ from homeassistant.util import dt as dt_util
 
 from ..const import (
     CONF_GF30_COOLANT_TEMP_ENTITY,
-    CONF_GF30_COOLANT_THERMOSTAT_ENTITY,
     CONF_GF30_COOLER_POWER_ENTITY,
     CONF_GF30_COOLER_SWITCH_ENTITY,
-    CONF_GF30_FREEZER_AIR_TEMP_ENTITY,
     CONF_LIQUID_TEMP_ENTITY,
 )
 from ..entity import BrewAssistantEntity
@@ -198,30 +196,6 @@ SPECS: tuple[GF30SensorSpec, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
     ),
     GF30SensorSpec(
-        key="gf30_freezer_air_temperature",
-        snapshot="coolant",
-        field="freezer_air.temperature_c",
-        unit=UnitOfTemperature.CELSIUS,
-        device_class=SensorDeviceClass.TEMPERATURE,
-        state_class=SensorStateClass.MEASUREMENT,
-    ),
-    GF30SensorSpec(
-        key="gf30_freezer_air_minus_coolant",
-        snapshot="coolant",
-        field="freezer_air_minus_coolant_c",
-        unit=UnitOfTemperature.CELSIUS,
-        device_class=SensorDeviceClass.TEMPERATURE,
-        state_class=SensorStateClass.MEASUREMENT,
-    ),
-    GF30SensorSpec(
-        key="gf30_coolant_thermostat_target",
-        snapshot="coolant",
-        field="thermostat.target_temperature_c",
-        unit=UnitOfTemperature.CELSIUS,
-        device_class=SensorDeviceClass.TEMPERATURE,
-        state_class=SensorStateClass.MEASUREMENT,
-    ),
-    GF30SensorSpec(
         key="gf30_cooler_power",
         snapshot="coolant",
         field="cooler.power_w",
@@ -297,15 +271,9 @@ def _dual_snapshot(coordinator: BrewAssistantCoordinator) -> dict[str, Any]:
 
 
 def _coolant_snapshot(coordinator: BrewAssistantCoordinator) -> dict[str, Any]:
-    """Build current configured coolant/freezer monitoring diagnostics."""
+    """Build current configured GC2 coolant monitoring diagnostics."""
     hass = coordinator.hass
     coolant_entity = coordinator.configured_entities.get(CONF_GF30_COOLANT_TEMP_ENTITY)
-    freezer_air_entity = coordinator.configured_entities.get(
-        CONF_GF30_FREEZER_AIR_TEMP_ENTITY
-    )
-    thermostat_entity = coordinator.configured_entities.get(
-        CONF_GF30_COOLANT_THERMOSTAT_ENTITY
-    )
     cooler_power_entity = coordinator.configured_entities.get(
         CONF_GF30_COOLER_POWER_ENTITY
     )
@@ -314,12 +282,6 @@ def _coolant_snapshot(coordinator: BrewAssistantCoordinator) -> dict[str, Any]:
     )
 
     coolant_state = hass.states.get(coolant_entity) if coolant_entity else None
-    freezer_air_state = (
-        hass.states.get(freezer_air_entity) if freezer_air_entity else None
-    )
-    thermostat_state = (
-        hass.states.get(thermostat_entity) if thermostat_entity else None
-    )
     cooler_power_state = (
         hass.states.get(cooler_power_entity) if cooler_power_entity else None
     )
@@ -332,23 +294,6 @@ def _coolant_snapshot(coordinator: BrewAssistantCoordinator) -> dict[str, Any]:
         coolant_observed_at=(
             coolant_state.last_updated if coolant_state is not None else None
         ),
-        freezer_air_temperature_c=(
-            freezer_air_state.state if freezer_air_state is not None else None
-        ),
-        freezer_air_observed_at=(
-            freezer_air_state.last_updated if freezer_air_state is not None else None
-        ),
-        thermostat_state=thermostat_state.state if thermostat_state is not None else None,
-        thermostat_target_c=(
-            thermostat_state.attributes.get("temperature")
-            if thermostat_state is not None
-            else None
-        ),
-        thermostat_hvac_action=(
-            thermostat_state.attributes.get("hvac_action")
-            if thermostat_state is not None
-            else None
-        ),
         cooler_power_w=(
             cooler_power_state.state if cooler_power_state is not None else None
         ),
@@ -359,8 +304,6 @@ def _coolant_snapshot(coordinator: BrewAssistantCoordinator) -> dict[str, Any]:
     snapshot.update(
         {
             "coolant_entity": coolant_entity or None,
-            "freezer_air_entity": freezer_air_entity or None,
-            "thermostat_entity": thermostat_entity or None,
             "cooler_power_entity": cooler_power_entity or None,
             "cooler_switch_entity": cooler_switch_entity or None,
         }
