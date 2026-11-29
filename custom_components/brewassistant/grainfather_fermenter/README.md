@@ -262,7 +262,7 @@ GF30 cooling state      -> cooling commanded / pump expected active
 Physical coolant flow   -> not directly verified
 ```
 
-BrewAssistant may use `binary_sensor.grainfather_gf30_cooling` to start a cooling-response observation window, but must not treat it as proof of physical flow, connected hoses, available coolant, or successful heat transfer. In this installation the earliest expected thermal evidence is normally a rise in `sensor.glycolchiller_liquid`, followed later by a fall in GF30/wort temperature. An initial 5–10 minute response window is a field-test hypothesis, not a hard-coded safety constant.
+BrewAssistant may use `binary_sensor.grainfather_gf30_cooling` to start a cooling-response observation window, but must not treat it as proof of physical flow, connected hoses, available coolant, or successful heat transfer. In the retired DIY installation the historical hypothesis was a rise in `sensor.glycolchiller_liquid`, followed by a fall in GF30/wort temperature. That entity is not a GC2 default. A 5–10 minute response window was a field-test hypothesis, not a hard-coded safety constant or validated GC2 behavior.
 
 GC2 owns its internal coolant regulation. BrewAssistant never switches its supply or controls its setpoint.
 

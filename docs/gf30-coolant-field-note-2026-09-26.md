@@ -1,5 +1,7 @@
 # GF30 / coolant baseline field note — 2026-09-26
 
+> Historical record only (2026-09-26). The DIY freezer installation is retired as of 2026-11-29; its thermostat procedure and sensor mappings are not current GC2 instructions.
+
 Status: **invalid coolant thermal-learning run / useful configuration finding**
 
 ## Test intent

@@ -367,26 +367,7 @@ A Home Assistant `climate` entity may eventually be appropriate, but should not 
 
 ## 7. Coolant ownership remains separate
 
-The Grainfather integration must not absorb BrewAssistant's DIY reservoir/freezer design.
-
-Ownership remains:
-
-```text
-GF30 controller
-  -> beer temperature
-  -> local heater
-  -> GF30 cooling-demand / circulation-pump behavior
-
-Home Assistant generic_thermostat
-  -> freezer compressor
-  -> coolant reservoir target
-
-BrewAssistant
-  -> future adaptive coolant target recommendation
-  -> supervised/guarded thermostat-target bridge
-```
-
-This separation prevents the Grainfather integration from becoming a second coolant/freezer controller.
+GC2 replaces the retired DIY coolant loop. GF30 owns beer temperature, local heating and cooling demand. GC2 owns coolant regulation and supplies the circulation circuit. BrewAssistant may observe optional coolant temperature and external supply telemetry, but neither integration controls GC2 setpoints, supply or pump. GF30 cooling demand is not verified physical pump operation or flow.
 
 ## 8. Testing requirements
 

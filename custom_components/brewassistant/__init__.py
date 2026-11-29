@@ -50,6 +50,7 @@ from .grainfather_fermenter.preflight_runtime import (
 from .cooling.cooling_runtime import confirm_cooling_manual_override, clear_cooling_manual_override
 from .const import DOMAIN, PLATFORMS
 from .coordinator import BrewAssistantCoordinator
+from .grainfather_fermenter.legacy_cleanup import async_remove_legacy_entities, async_strip_legacy_options
 from .hlt.runtime import async_setup_hlt_simulation
 from .kegerator.guard import async_setup_kegerator_guard
 from .brewday.manual_brewday_runtime import ManualRuntimeState
@@ -99,8 +100,19 @@ KEGERATOR_CLIMATE_TARGET = 4.0
 KEGERATOR_CLIMATE_OFF_STATES = {"off", "unknown", "unavailable", "none", ""}
 
 
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Migrate v1 entries to the GC2-compatible configuration."""
+    if entry.version > 2:
+        return False
+    if entry.version == 1:
+        async_strip_legacy_options(hass, entry, migrate=True)
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up BrewAssistant from a config entry."""
+    async_strip_legacy_options(hass, entry)
+    async_remove_legacy_entities(hass, entry)
     await async_load_brewday_audit_log(hass)
     await async_load_brewday_recipe_context(hass)
     await async_load_carbonation_runtime(hass)

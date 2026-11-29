@@ -69,7 +69,7 @@ Implemented now:
 - read-only GF30 diagnostic sensors and manual-reference services;
 - passive temperature-rate/delta learning from recorded checkpoints;
 - dual Pill/internal safe-point logic ready for controller telemetry;
-- a pure read-only coolant/freezer monitor contract with `generic_thermostat` ownership preserved.
+- a read-only GC2 coolant and supply monitor; GC2 owns its own coolant regulation.
 
 Not implemented now:
 
@@ -117,11 +117,8 @@ fermentation_tracking
   -> GF30 controller
 
 separate coolant support:
-GF30 beer target / phase
-  -> adaptive cooling headroom
-  -> coolant target within verified bounds
-  -> HA generic_thermostat
-  -> freezer / reservoir
+GC2 internal regulation -> coolant reservoir -> GF30 jacket
+BrewAssistant -> optional coolant temperature and external supply telemetry (read-only)
 ```
 
 The two provider paths are alternatives. They must never compete for the same fermentation. The separate coolant loop supports the selected GF30 provider but does not own the GF30 pump or beer-temperature regulation.
@@ -201,16 +198,9 @@ First live installation should capture and verify:
 
 No writable BrewAssistant bridge should be merged merely because the upstream service exists. Service semantics and readback must be proven against the real controller.
 
-### Coolant-target design decision
+### GC2 coolant ownership
 
-The reservoir is not intended to sit permanently at the coldest achievable temperature. The preferred future policy is:
-
-```text
-coolant_target = gf30_beer_target - adaptive_cooling_headroom
-coolant_target = clamp(coolant_target, verified_min_safe, verified_max_useful)
-```
-
-The target should therefore be as warm as practical while still giving the GF30 sufficient cooling capacity. Normal fermentation, active temperature ramps and cold crash may require different headroom. Those values must come from physical characterization rather than being hard-coded from theory. GF30 continues to own cooling demand and pump cycling; the coolant loop only maintains a suitable cold reserve.
+GC2 regulates its own coolant reservoir. BrewAssistant does not change its setpoint or switch its supply. GF30 owns beer temperature and cooling demand; the physical pump and flow are not verified. Optional temperature and power telemetry are diagnostic only.
 
 ## 7. Roadmap
 

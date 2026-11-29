@@ -107,7 +107,7 @@ def _schema(defaults: dict[str, Any]) -> vol.Schema:
 class BrewAssistantConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a BrewAssistant config flow."""
 
-    VERSION = 1
+    VERSION = 2
 
     @staticmethod
     @callback

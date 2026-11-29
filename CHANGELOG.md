@@ -1,3 +1,10 @@
+## DEV — 2026-11-29: fermentation GC2 cleanup
+
+- Retire DIY freezer air and external coolant thermostat mappings and diagnostic sensors.
+- Migrate v1 config entries to v2 and remove only obsolete BrewAssistant-owned sensor registry entries.
+- Retain optional coolant temperature and cooler supply telemetry; no GC2 actuator commands or pump verification.
+- Keep historical release notes unchanged; update active architecture documentation.
+
 ## PUBLICERAD BETA — 2026.10.0b11 (2026-10-11)
 
 - Release `v2026.10.0b11` är publicerad som GitHub **Pre-release**, pekar på exakt
