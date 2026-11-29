@@ -513,3 +513,52 @@ def test_gc2_optional_coolant_probe_does_not_prevent_power_observation() -> None
     assert snapshot["cooler"]["power_w"] == 150
     assert snapshot["control_allowed"] is False
     assert snapshot["learning_ready"] is False
+
+
+def test_retired_freezer_cleanup_preserves_external_entities_and_unrelated_options() -> None:
+    from types import SimpleNamespace
+
+    cleanup = ROOT / "custom_components/brewassistant/grainfather_fermenter/legacy_cleanup.py"
+    source = cleanup.read_text(encoding="utf-8")
+    syntax = ast.parse(source)
+    # Execute the actual helpers without importing the full Home Assistant runtime.
+    syntax.body = [node for node in syntax.body if not isinstance(node, ast.ImportFrom)]
+    calls = []
+    removed = []
+    entry = SimpleNamespace(
+        entry_id="current",
+        data={"gf30_freezer_air_temp_entity": "sensor.old", "keep": 1},
+        options={"gf30_coolant_thermostat_entity": "climate.old", "gf30_cooler_power_entity": "sensor.gc2"},
+        version=1,
+    )
+    def update_entry(target, **changes):
+        calls.append(changes)
+        for key, value in changes.items():
+            setattr(target, key, value)
+    hass = SimpleNamespace(config_entries=SimpleNamespace(async_update_entry=update_entry))
+    def item(entity_id, unique_id, platform="brewassistant", domain="sensor"):
+        return SimpleNamespace(entity_id=entity_id, unique_id=unique_id, platform=platform, domain=domain)
+    legacy = "brewassistant_gf30_freezer_air_temperature"
+    registry = SimpleNamespace(async_remove=removed.append)
+    entries = [
+        item("sensor.renamed_legacy", legacy),
+        item("sensor.external", legacy, "other_integration"),
+        item("sensor.gc2", "brewassistant_gf30_cooler_power"),
+        item("switch.unrelated", legacy, domain="switch"),
+    ]
+    er = SimpleNamespace(
+        async_get=lambda _: registry,
+        async_entries_for_config_entry=lambda reg, entry_id: entries if entry_id == "current" else [],
+    )
+    namespace = {"DOMAIN": "brewassistant", "er": er}
+    exec(compile(syntax, str(cleanup), "exec"), namespace)
+    namespace["async_strip_legacy_options"](hass, entry, migrate=True)
+    assert entry.version == 2
+    assert entry.data == {"keep": 1}
+    assert entry.options == {"gf30_cooler_power_entity": "sensor.gc2"}
+    namespace["async_strip_legacy_options"](hass, entry)
+    assert len(calls) == 1
+    namespace["async_remove_legacy_entities"](hass, entry)
+    assert removed == ["sensor.renamed_legacy"]
+    assert "VERSION = 2" in CONFIG_FLOW.read_text(encoding="utf-8")
+    assert "async_migrate_entry" in TOP_INIT.read_text(encoding="utf-8")
