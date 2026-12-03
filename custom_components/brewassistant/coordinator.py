@@ -111,6 +111,12 @@ def _entity_from_entry(entry: ConfigEntry, key: str, fallback: str) -> str:
     return str(entry.options.get(key) or entry.data.get(key) or fallback)
 
 
+def _optional_gc2_mapping(entry: ConfigEntry, key: str, fallback: str) -> str:
+    """An explicitly blank option disables old data mappings or calibration."""
+    value = entry.options.get(key, entry.data.get(key, fallback))
+    return str(value or "").strip()
+
+
 def _state_float(hass: HomeAssistant, entity_id: str | None) -> float | None:
     if not entity_id:
         return None
@@ -521,25 +527,25 @@ class BrewAssistantCoordinator(DataUpdateCoordinator[BrewAssistantData]):
                 CONF_FERMENTATION_HEAT_POWER_ENTITY,
                 DEFAULT_FERMENTATION_HEAT_POWER_ENTITY,
             ),
-            CONF_GF30_COOLANT_TEMP_ENTITY: _entity_from_entry(
+            CONF_GF30_COOLANT_TEMP_ENTITY: _optional_gc2_mapping(
                 self.config_entry,
                 CONF_GF30_COOLANT_TEMP_ENTITY,
                 DEFAULT_GF30_COOLANT_TEMP_ENTITY,
             ),
-            CONF_GF30_COOLER_POWER_ENTITY: _entity_from_entry(
+            CONF_GF30_COOLER_POWER_ENTITY: _optional_gc2_mapping(
                 self.config_entry,
                 CONF_GF30_COOLER_POWER_ENTITY,
                 DEFAULT_GF30_COOLER_POWER_ENTITY,
             ),
-            CONF_GF30_COOLER_SWITCH_ENTITY: _entity_from_entry(
+            CONF_GF30_COOLER_SWITCH_ENTITY: _optional_gc2_mapping(
                 self.config_entry,
                 CONF_GF30_COOLER_SWITCH_ENTITY,
                 DEFAULT_GF30_COOLER_SWITCH_ENTITY,
             ),
-            CONF_GC2_ENERGY_ENTITY: _entity_from_entry(
+            CONF_GC2_ENERGY_ENTITY: _optional_gc2_mapping(
                 self.config_entry, CONF_GC2_ENERGY_ENTITY, DEFAULT_GC2_ENERGY_ENTITY
             ),
-            CONF_GC2_COMPRESSOR_THRESHOLD_W: _entity_from_entry(
+            CONF_GC2_COMPRESSOR_THRESHOLD_W: _optional_gc2_mapping(
                 self.config_entry, CONF_GC2_COMPRESSOR_THRESHOLD_W, DEFAULT_GC2_COMPRESSOR_THRESHOLD_W
             ),
         }

@@ -50,3 +50,20 @@ def test_energy_and_temperature_units():
     assert s["energy"]["value"] == 1.2
     assert s["coolant"]["value"] == 0
     assert s["status"] == "partial_telemetry"
+
+
+def test_gc2_options_are_exposed_and_blank_disables_calibration():
+    import ast
+    from types import SimpleNamespace
+    root = Path(__file__).resolve().parents[1] / "custom_components/brewassistant"
+    flow = ast.parse((root / "config_flow.py").read_text())
+    keys = next(n.value for n in flow.body if isinstance(n, ast.Assign)
+                and any(isinstance(t, ast.Name) and t.id == "CONFIG_KEYS" for t in n.targets))
+    assert {"CONF_GC2_ENERGY_ENTITY", "CONF_GC2_COMPRESSOR_THRESHOLD_W"} <= {n.id for n in keys.elts}
+    coordinator = ast.parse((root / "coordinator.py").read_text())
+    helper = next(n for n in coordinator.body if isinstance(n, ast.FunctionDef)
+                  and n.name == "_optional_gc2_mapping")
+    namespace = {"ConfigEntry": object}
+    exec(compile(ast.Module(body=[helper], type_ignores=[]), "<test>", "exec"), namespace)
+    entry = SimpleNamespace(options={"threshold": ""}, data={"threshold": "100"})
+    assert namespace["_optional_gc2_mapping"](entry, "threshold", "") == ""
