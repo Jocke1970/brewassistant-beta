@@ -127,11 +127,11 @@ Alla filer har motsvarande `*_sv.yaml`-spegel. Sökväg: `dashboard/cards/<namn>
 
 ### Beslut för BrewZilla (2026-12-03)
 
-[Se det låsta kontraktet för aktivt val ÖVERVAKA ↔ BA-STYRNING under pågående bryggning och global ABORT](brewzilla-mode-switch-abort-contract_sv.md). **Viktig verifierad funktionslucka:** nuvarande read-only-rearm kräver verifierad START; ett säkert byte till BA Assist mitt i en redan pågående session behöver egen backendtransaktion.
+[Se det reviderade trelägeskontraktet Monitor / Automatic / Manual med global ABORT](brewzilla-mode-switch-abort-contract_sv.md). **Viktig verifierad funktionslucka:** nuvarande read-only-rearm kräver verifierad START; mid-brew Automatic-aktivering och separat Manual-behörighet behöver nya backendguardade transaktioner.
 
 ## Första prioriteringen
 
-**P0:** isolera direkta BrewZilla-kontroller från det framtida gemensamma kortet och gör uppdelningen `observe` / `BA supervised` / `device-direct` explicit.
+**P0:** separera `Monitor` / `Automatic` / `Manual` från processkällans ägarskap och håll äldre direkta BrewZilla-kontroller utanför BA-styrning tills de fått ett granskat kontrollkontrakt.
 
 **P1:** ta fram en exakt BA→UI-kontraktskarta för `brewday_control_status`, `brewday_operator_actions`, `brewassistant_manual_brewday` och `gf30_supervised_target`.
 
