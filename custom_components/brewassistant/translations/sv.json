@@ -5,6 +5,11 @@
         "title": "BrewAssistant",
         "description": "Välj vilka befintliga Home Assistant-entities BrewAssistant ska läsa och normalisera.",
         "data": {
+          "gf30_coolant_temp_entity": "GC2 glykoltemperatur (valfri)",
+          "gf30_cooler_power_entity": "GC2 effektkälla",
+          "gf30_cooler_switch_entity": "GC2 matningsstatus (endast avläsning)",
+          "gc2_energy_entity": "GC2 ackumulerad energikälla",
+          "gc2_compressor_threshold_w": "GC2 kalibrerad kompressorgräns (W, tom = ej kalibrerad)",
           "liquid_temp_entity": "Vätsketemperaturkälla",
           "chamber_temp_entity": "Fallback för kammartemperatur",
           "recipe_target_entity": "Måltemperatur från recept/runtime",
@@ -29,6 +34,11 @@
         "title": "BrewAssistant inställningar",
         "description": "Uppdatera vilka befintliga Home Assistant-entities BrewAssistant ska läsa och normalisera.",
         "data": {
+          "gf30_coolant_temp_entity": "GC2 glykoltemperatur (valfri)",
+          "gf30_cooler_power_entity": "GC2 effektkälla",
+          "gf30_cooler_switch_entity": "GC2 matningsstatus (endast avläsning)",
+          "gc2_energy_entity": "GC2 ackumulerad energikälla",
+          "gc2_compressor_threshold_w": "GC2 kalibrerad kompressorgräns (W, tom = ej kalibrerad)",
           "liquid_temp_entity": "Vätsketemperaturkälla",
           "chamber_temp_entity": "Fallback för kammartemperatur",
           "recipe_target_entity": "Måltemperatur från recept/runtime",

@@ -334,3 +334,8 @@ The gate is checked twice:
 2. again inside the confirmed executor immediately before the external Grainfather write.
 
 A provider switch therefore cannot leave a stale GF30 confirmation executable. The GF30 telemetry/learning surfaces may remain visible for diagnostics while the chamber is selected, but they are control-ineligible.
+
+
+## GC2 dedicated telemetry (read-only)
+
+Existing GF30 cooler mappings remain compatible. Optional `gc2_energy_entity` must reference a cumulative energy meter (Wh or kWh). Optional `gc2_compressor_threshold_w` is a positive, field-calibrated watt threshold; blank/invalid values disable inference. Power is normalized from W/kW, coolant from °C/°F, energy from Wh/kWh. Power and coolant older than five minutes are excluded; supply and cumulative energy are state observations, not heartbeat proof. Compressor status is inferred only from fresh power above/below the calibrated threshold; contradictory supply-off and high power yields unknown/conflict. Never treat inferred status as physical verification. No pump/flow telemetry or actuator commands. All mappings are optional; remap reused DIY source entities to actual GC2 sources before use.

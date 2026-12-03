@@ -5,6 +5,11 @@
         "title": "BrewAssistant",
         "description": "Configure which existing Home Assistant entities BrewAssistant should read and normalize.",
         "data": {
+          "gf30_coolant_temp_entity": "GC2 coolant temperature (optional)",
+          "gf30_cooler_power_entity": "GC2 power source",
+          "gf30_cooler_switch_entity": "GC2 supply state (read-only)",
+          "gc2_energy_entity": "GC2 cumulative energy source",
+          "gc2_compressor_threshold_w": "GC2 calibrated compressor threshold (W, blank = uncalibrated)",
           "liquid_temp_entity": "Liquid temperature source",
           "chamber_temp_entity": "Chamber temperature fallback",
           "recipe_target_entity": "Recipe/runtime target temperature",
@@ -29,6 +34,11 @@
         "title": "BrewAssistant options",
         "description": "Update which existing Home Assistant entities BrewAssistant should read and normalize.",
         "data": {
+          "gf30_coolant_temp_entity": "GC2 coolant temperature (optional)",
+          "gf30_cooler_power_entity": "GC2 power source",
+          "gf30_cooler_switch_entity": "GC2 supply state (read-only)",
+          "gc2_energy_entity": "GC2 cumulative energy source",
+          "gc2_compressor_threshold_w": "GC2 calibrated compressor threshold (W, blank = uncalibrated)",
           "liquid_temp_entity": "Liquid temperature source",
           "chamber_temp_entity": "Chamber temperature fallback",
           "recipe_target_entity": "Recipe/runtime target temperature",

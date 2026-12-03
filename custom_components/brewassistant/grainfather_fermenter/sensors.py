@@ -17,11 +17,14 @@ from ..const import (
     CONF_GF30_COOLANT_TEMP_ENTITY,
     CONF_GF30_COOLER_POWER_ENTITY,
     CONF_GF30_COOLER_SWITCH_ENTITY,
+    CONF_GC2_ENERGY_ENTITY,
+    CONF_GC2_COMPRESSOR_THRESHOLD_W,
     CONF_LIQUID_TEMP_ENTITY,
 )
 from ..entity import BrewAssistantEntity
 from .adapter import build_grainfather_fermenter_snapshot
 from .coolant import build_coolant_monitor_snapshot
+from .gc2 import build_gc2_snapshot
 from .preflight_runtime import build_gf30_preflight_runtime_snapshot
 from .supervised_target import build_gf30_target_adapter_snapshot
 from .thermal import build_dual_sensor_snapshot
@@ -43,6 +46,16 @@ class GF30SensorSpec:
 
 
 SPECS: tuple[GF30SensorSpec, ...] = (
+    GF30SensorSpec(key="gc2_status", snapshot="gc2", field="status"),
+    GF30SensorSpec(key="gc2_compressor_state", snapshot="gc2", field="compressor_state"),
+    GF30SensorSpec(key="gc2_supply_state", snapshot="gc2", field="supply_state"),
+    GF30SensorSpec(key="gc2_power", snapshot="gc2", field="power.value", unit="W",
+                   device_class=SensorDeviceClass.POWER, state_class=SensorStateClass.MEASUREMENT),
+    GF30SensorSpec(key="gc2_energy", snapshot="gc2", field="energy.value", unit="kWh",
+                   device_class=SensorDeviceClass.ENERGY, state_class=SensorStateClass.TOTAL_INCREASING),
+    GF30SensorSpec(key="gc2_coolant_temperature", snapshot="gc2", field="coolant.value",
+                   unit=UnitOfTemperature.CELSIUS, device_class=SensorDeviceClass.TEMPERATURE,
+                   state_class=SensorStateClass.MEASUREMENT),
     GF30SensorSpec(
         key="gf30_backend_status",
         snapshot="cloud",
@@ -311,6 +324,27 @@ def _coolant_snapshot(coordinator: BrewAssistantCoordinator) -> dict[str, Any]:
     return snapshot
 
 
+def _gc2_snapshot(coordinator: BrewAssistantCoordinator) -> dict[str, Any]:
+    """Read configured external telemetry; never issue commands."""
+    mappings = coordinator.configured_entities
+    def observation(key):
+        entity = mappings.get(key)
+        state = coordinator.hass.states.get(entity) if entity else None
+        return {
+            "entity": entity or None,
+            "value": state.state if state is not None else None,
+            "unit": state.attributes.get("unit_of_measurement") if state is not None else None,
+            "observed_at": state.last_updated if state is not None else None,
+        }
+    return build_gc2_snapshot(
+        power=observation(CONF_GF30_COOLER_POWER_ENTITY),
+        energy=observation(CONF_GC2_ENERGY_ENTITY),
+        coolant=observation(CONF_GF30_COOLANT_TEMP_ENTITY),
+        supply=observation(CONF_GF30_COOLER_SWITCH_ENTITY),
+        threshold_w=mappings.get(CONF_GC2_COMPRESSOR_THRESHOLD_W),
+    )
+
+
 class BrewAssistantGF30Sensor(BrewAssistantEntity, SensorEntity):
     """One read-only GF30 backend diagnostic sensor."""
 
@@ -330,6 +364,8 @@ class BrewAssistantGF30Sensor(BrewAssistantEntity, SensorEntity):
         self._attr_state_class = spec.state_class
 
     def _snapshot(self) -> dict[str, Any]:
+        if self._spec.snapshot == "gc2":
+            return _gc2_snapshot(self.coordinator)
         if self._spec.snapshot == "cloud":
             return build_grainfather_fermenter_snapshot(self.coordinator.hass)
         if self._spec.snapshot == "dual":
