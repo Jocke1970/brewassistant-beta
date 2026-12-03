@@ -125,6 +125,10 @@ Alla filer har motsvarande `*_sv.yaml`-spegel. Sökväg: `dashboard/cards/<namn>
 - [ ] Testa `BA absent`, `RCL lost`, `GF30 offline`, `read-only`, `pending confirm`, `abort/rearm` samt omstarter och felaktiga/stale session-identiteter.
 - [ ] Fältverifiera mot gamla YAML-UI och kodens exakta beta-merge-SHA innan något rensas.
 
+### Beslut för BrewZilla (2026-12-03)
+
+[Se det låsta kontraktet för aktivt val ÖVERVAKA ↔ BA-STYRNING under pågående bryggning och global ABORT](brewzilla-mode-switch-abort-contract_sv.md). **Viktig verifierad funktionslucka:** nuvarande read-only-rearm kräver verifierad START; ett säkert byte till BA Assist mitt i en redan pågående session behöver egen backendtransaktion.
+
 ## Första prioriteringen
 
 **P0:** isolera direkta BrewZilla-kontroller från det framtida gemensamma kortet och gör uppdelningen `observe` / `BA supervised` / `device-direct` explicit.
