@@ -47,7 +47,7 @@ def _observation(raw, kind, now):
 
 
 def build_gc2_snapshot(*, power=None, energy=None, coolant=None, supply=None,
-                       threshold_w=None, now=None):
+                       threshold_w=None, now=None, loop_count=1, loops=None):
     """No actuator calls; threshold inference is opt-in and not physical proof."""
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
@@ -80,9 +80,62 @@ def build_gc2_snapshot(*, power=None, energy=None, coolant=None, supply=None,
         status = "partial_telemetry" if p["status"] == "not_configured" or t["value"] is not None or e["value"] is not None else "power_unavailable"
     else:
         status = "not_configured"
-    return {"status": status, "power": p, "energy": e, "coolant": t,
+    topology = build_loop_snapshot(loop_count, loops)
+    return {**topology, "status": status, "power": p, "energy": e, "coolant": t,
             "supply_state": supply_state, "supply_entity": supply.get("entity"),
             "compressor_state": compressor, "compressor_reason": reason,
             "threshold_w": threshold if calibrated else None,
             "pump_state": "unverified", "flow_state": "unverified",
             "control_allowed": False}
+
+
+def _demand_signal(raw):
+    raw = raw or {}
+    entity = raw.get("entity")
+    value = str(raw.get("value")).lower()
+    if not isinstance(entity, str) or not entity.startswith("binary_sensor.") or value not in ("on", "off"):
+        value = "unknown"
+    # A stable binary state is not a heartbeat; upstream availability is authoritative.
+    return {"entity": entity, "state": value}
+
+
+def build_loop_snapshot(loop_count, loops=None):
+    """Manual topology; separate demand observations from compressor inference."""
+    count = {"1": 1, "2": 2}.get(str(loop_count))
+    loops = loops or []
+    result = []
+    for index in range(2):
+        raw = loops[index] if index < len(loops) else {}
+        provider = str(raw.get("provider") or ("gf30" if index == 0 else "gca")).lower()
+        if provider not in ("gf30", "gca", "other"):
+            provider = "unknown"
+        cooling = _demand_signal(raw.get("cooling"))
+        heating = _demand_signal(raw.get("heating"))
+        if count is None:
+            state = "unknown"
+        elif index >= count:
+            state = "not_connected"
+        elif cooling["state"] == heating["state"] == "on":
+            state = "conflict"
+        elif cooling["state"] == "on":
+            state = "cooling_requested"
+        elif heating["state"] == "on" and cooling["state"] == "off":
+            state = "heating_requested"
+        elif cooling["state"] == heating["state"] == "off":
+            state = "idle"
+        else:
+            state = "unknown"
+        result.append({"provider": provider, "state": state, "cooling": cooling, "heating": heating,
+                       "pump_state": "unverified", "flow_state": "unverified"})
+    active = result[:count] if count is not None else []
+    # Duplicate mapped sources cannot establish independent demand.
+    entities = [x["cooling"]["entity"] for x in active if x["cooling"]["entity"]]
+    duplicate = len(entities) != len(set(entities))
+    known = sum(x["cooling"]["state"] == "on" for x in active)
+    complete = count is not None and not duplicate and all(
+        x["cooling"]["state"] in ("on", "off") and x["state"] != "conflict" for x in active)
+    return {"loop_count": count, "loop_1": result[0], "loop_2": result[1],
+            "cooling_demand_count": known if complete else None,
+            "known_cooling_requests": known if count is not None and not duplicate else None,
+            "loop_topology_status": "invalid_count" if count is None else "duplicate_source" if duplicate else "configured",
+            "cooling_demand_complete": complete}

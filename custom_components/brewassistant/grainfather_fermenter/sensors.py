@@ -19,6 +19,13 @@ from ..const import (
     CONF_GF30_COOLER_SWITCH_ENTITY,
     CONF_GC2_ENERGY_ENTITY,
     CONF_GC2_COMPRESSOR_THRESHOLD_W,
+    CONF_GC2_LOOP_COUNT,
+    CONF_GC2_LOOP_1_PROVIDER,
+    CONF_GC2_LOOP_1_COOLING_ENTITY,
+    CONF_GC2_LOOP_1_HEATING_ENTITY,
+    CONF_GC2_LOOP_2_PROVIDER,
+    CONF_GC2_LOOP_2_COOLING_ENTITY,
+    CONF_GC2_LOOP_2_HEATING_ENTITY,
     CONF_LIQUID_TEMP_ENTITY,
 )
 from ..entity import BrewAssistantEntity
@@ -46,6 +53,10 @@ class GF30SensorSpec:
 
 
 SPECS: tuple[GF30SensorSpec, ...] = (
+    GF30SensorSpec(key="gc2_loop_count", snapshot="gc2", field="loop_count"),
+    GF30SensorSpec(key="gc2_cooling_demand_count", snapshot="gc2", field="cooling_demand_count"),
+    GF30SensorSpec(key="gc2_loop_1_state", snapshot="gc2", field="loop_1.state"),
+    GF30SensorSpec(key="gc2_loop_2_state", snapshot="gc2", field="loop_2.state"),
     GF30SensorSpec(key="gc2_status", snapshot="gc2", field="status"),
     GF30SensorSpec(key="gc2_compressor_state", snapshot="gc2", field="compressor_state"),
     GF30SensorSpec(key="gc2_supply_state", snapshot="gc2", field="supply_state"),
@@ -342,6 +353,19 @@ def _gc2_snapshot(coordinator: BrewAssistantCoordinator) -> dict[str, Any]:
         coolant=observation(CONF_GF30_COOLANT_TEMP_ENTITY),
         supply=observation(CONF_GF30_COOLER_SWITCH_ENTITY),
         threshold_w=mappings.get(CONF_GC2_COMPRESSOR_THRESHOLD_W),
+        loop_count=mappings.get(CONF_GC2_LOOP_COUNT),
+        loops=[
+            {
+                "provider": mappings.get(CONF_GC2_LOOP_1_PROVIDER),
+                "cooling": observation(CONF_GC2_LOOP_1_COOLING_ENTITY),
+                "heating": observation(CONF_GC2_LOOP_1_HEATING_ENTITY),
+            },
+            {
+                "provider": mappings.get(CONF_GC2_LOOP_2_PROVIDER),
+                "cooling": observation(CONF_GC2_LOOP_2_COOLING_ENTITY),
+                "heating": observation(CONF_GC2_LOOP_2_HEATING_ENTITY),
+            },
+        ],
     )
 
 

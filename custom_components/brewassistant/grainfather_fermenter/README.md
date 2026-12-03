@@ -339,3 +339,8 @@ A provider switch therefore cannot leave a stale GF30 confirmation executable. T
 ## GC2 dedicated telemetry (read-only)
 
 Existing GF30 cooler mappings remain compatible. Optional `gc2_energy_entity` must reference a cumulative energy meter (Wh or kWh). Optional `gc2_compressor_threshold_w` is a positive, field-calibrated watt threshold; blank/invalid values disable inference. Power is normalized from W/kW, coolant from °C/°F, energy from Wh/kWh. Power and coolant older than five minutes are excluded; supply and cumulative energy are state observations, not heartbeat proof. Compressor status is inferred only from fresh power above/below the calibrated threshold; contradictory supply-off and high power yields unknown/conflict. Never treat inferred status as physical verification. No pump/flow telemetry or actuator commands. All mappings are optional; remap reused DIY source entities to actual GC2 sources before use.
+
+
+## GC2 loop topology / GCA preparation
+
+Manually configure one or two connected loops (default one). Each loop has a provider label (gf30, gca, other) and optional independent cooling and heating binary sensor mappings. No entity IDs are assumed. Unmapped signals remain unknown; a disconnected second loop is excluded. Compressor state remains independent of demand. Aggregate cooling request count is unknown if any connected loop lacks a valid cooling signal or sources are duplicated. The provider label is not a verified device identity or fermentation target adapter: GCA write support and independent batch scheduling require separate validation. No pump or flow inference or actuator writes.

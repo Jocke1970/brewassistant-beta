@@ -67,3 +67,36 @@ def test_gc2_options_are_exposed_and_blank_disables_calibration():
     exec(compile(ast.Module(body=[helper], type_ignores=[]), "<test>", "exec"), namespace)
     entry = SimpleNamespace(options={"threshold": ""}, data={"threshold": "100"})
     assert namespace["_optional_gc2_mapping"](entry, "threshold", "") == ""
+
+
+def test_manual_loop_topology_and_gca_demand():
+    def signal(entity, value):
+        return {"entity": entity, "value": value}
+    gf = {"provider": "gf30", "cooling": signal("binary_sensor.gf_cool", "on"),
+          "heating": signal("binary_sensor.gf_heat", "off")}
+    gca = {"provider": "gca", "cooling": signal("binary_sensor.gca_cool", "off"),
+           "heating": signal("binary_sensor.gca_heat", "on")}
+    s = gc2.build_gc2_snapshot(loop_count="2", loops=[gf, gca], now=NOW)
+    assert s["loop_1"]["state"] == "cooling_requested"
+    assert s["loop_2"]["state"] == "heating_requested"
+    assert s["cooling_demand_count"] == 1
+    assert s["compressor_state"] == "unknown"
+    s = gc2.build_gc2_snapshot(loop_count="1", loops=[gf, gca], now=NOW)
+    assert s["loop_2"]["state"] == "not_connected"
+    assert s["cooling_demand_count"] == 1
+    s = gc2.build_gc2_snapshot(loop_count="2", loops=[gf], now=NOW)
+    assert s["cooling_demand_count"] is None
+    assert s["known_cooling_requests"] == 1
+    assert s["loop_2"]["state"] == "unknown"
+    assert gc2.build_loop_snapshot("3")["loop_count"] is None
+    assert gc2.build_loop_snapshot(2, [gf, gf])["cooling_demand_count"] is None
+
+
+def test_conflicting_demand_and_invalid_source():
+    raw = {"cooling": {"entity": "binary_sensor.c", "value": "on"},
+           "heating": {"entity": "binary_sensor.h", "value": "on"}}
+    s = gc2.build_loop_snapshot(1, [raw])
+    assert s["loop_1"]["state"] == "conflict"
+    assert s["cooling_demand_count"] is None
+    raw["cooling"]["entity"] = "switch.c"
+    assert gc2.build_loop_snapshot(1, [raw])["loop_1"]["state"] == "unknown"

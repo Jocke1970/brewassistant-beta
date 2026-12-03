@@ -26,6 +26,13 @@ from .const import (
     CONF_GF30_COOLER_SWITCH_ENTITY,
     CONF_GC2_ENERGY_ENTITY,
     CONF_GC2_COMPRESSOR_THRESHOLD_W,
+    CONF_GC2_LOOP_COUNT,
+    CONF_GC2_LOOP_1_PROVIDER,
+    CONF_GC2_LOOP_1_COOLING_ENTITY,
+    CONF_GC2_LOOP_1_HEATING_ENTITY,
+    CONF_GC2_LOOP_2_PROVIDER,
+    CONF_GC2_LOOP_2_COOLING_ENTITY,
+    CONF_GC2_LOOP_2_HEATING_ENTITY,
     CONF_KEGERATOR_AIR_TEMP_ENTITY,
     CONF_KEGERATOR_FAN_POWER_ENTITY,
     CONF_KEGERATOR_POWER_ENTITY,
@@ -41,6 +48,13 @@ from .const import (
     DEFAULT_GF30_COOLER_SWITCH_ENTITY,
     DEFAULT_GC2_ENERGY_ENTITY,
     DEFAULT_GC2_COMPRESSOR_THRESHOLD_W,
+    DEFAULT_GC2_LOOP_COUNT,
+    DEFAULT_GC2_LOOP_1_PROVIDER,
+    DEFAULT_GC2_LOOP_1_COOLING_ENTITY,
+    DEFAULT_GC2_LOOP_1_HEATING_ENTITY,
+    DEFAULT_GC2_LOOP_2_PROVIDER,
+    DEFAULT_GC2_LOOP_2_COOLING_ENTITY,
+    DEFAULT_GC2_LOOP_2_HEATING_ENTITY,
     DEFAULT_KEGERATOR_AIR_TEMP_ENTITY,
     DEFAULT_KEGERATOR_FAN_POWER_ENTITY,
     DEFAULT_KEGERATOR_POWER_ENTITY,
@@ -547,5 +561,26 @@ class BrewAssistantCoordinator(DataUpdateCoordinator[BrewAssistantData]):
             ),
             CONF_GC2_COMPRESSOR_THRESHOLD_W: _optional_gc2_mapping(
                 self.config_entry, CONF_GC2_COMPRESSOR_THRESHOLD_W, DEFAULT_GC2_COMPRESSOR_THRESHOLD_W
+            ),
+            CONF_GC2_LOOP_COUNT: _optional_gc2_mapping(
+                self.config_entry, CONF_GC2_LOOP_COUNT, DEFAULT_GC2_LOOP_COUNT
+            ),
+            CONF_GC2_LOOP_1_PROVIDER: _optional_gc2_mapping(
+                self.config_entry, CONF_GC2_LOOP_1_PROVIDER, DEFAULT_GC2_LOOP_1_PROVIDER
+            ),
+            CONF_GC2_LOOP_1_COOLING_ENTITY: _optional_gc2_mapping(
+                self.config_entry, CONF_GC2_LOOP_1_COOLING_ENTITY, DEFAULT_GC2_LOOP_1_COOLING_ENTITY
+            ),
+            CONF_GC2_LOOP_1_HEATING_ENTITY: _optional_gc2_mapping(
+                self.config_entry, CONF_GC2_LOOP_1_HEATING_ENTITY, DEFAULT_GC2_LOOP_1_HEATING_ENTITY
+            ),
+            CONF_GC2_LOOP_2_PROVIDER: _optional_gc2_mapping(
+                self.config_entry, CONF_GC2_LOOP_2_PROVIDER, DEFAULT_GC2_LOOP_2_PROVIDER
+            ),
+            CONF_GC2_LOOP_2_COOLING_ENTITY: _optional_gc2_mapping(
+                self.config_entry, CONF_GC2_LOOP_2_COOLING_ENTITY, DEFAULT_GC2_LOOP_2_COOLING_ENTITY
+            ),
+            CONF_GC2_LOOP_2_HEATING_ENTITY: _optional_gc2_mapping(
+                self.config_entry, CONF_GC2_LOOP_2_HEATING_ENTITY, DEFAULT_GC2_LOOP_2_HEATING_ENTITY
             ),
         }
