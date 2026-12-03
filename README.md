@@ -6,6 +6,8 @@
 >
 > **Nästa utvecklingsarbete:** [PR #300 – CFC/kylspiral med operatörskvittens under BOIL](https://github.com/Jocke1970/brewassistant-beta/pull/300). Denna ändring är **inte en del av 0b11**, och någon ny beta har inte publicerats för den.
 
+> **Målarkitektur (ännu inte genomförd):** BrewAssistant ska vara en fristående processbackend. Det separata [HA-Brewery-Ecosystem-Card](https://github.com/Jocke1970/HA-Brewery-Ecosystem-Card) ska fungera helt utan BA och kan på sikt ersätta BA:s dashboard. [Beslut och migrationsplan](docs/architecture-frontend-separation_sv.md). **Befintliga kort och styrvägar är oförändrade.**
+
 ## Arkitektur och kontrollägarskap
 
 Den ordinarie kedjan vid aktiv BrewZilla/RAPT-profil är:
