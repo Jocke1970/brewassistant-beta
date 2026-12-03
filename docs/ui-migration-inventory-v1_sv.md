@@ -10,7 +10,7 @@
 
 - **39 kanoniska kort** i `dashboard/cards/`, med **39 svenska speglingar** (`*_sv.yaml`), totalt **78 YAML-filer**.
 - Separat `dashboard/js/brewassistant-temperature-gauge.js` (`0.1.1-draft`) samt `dashboard/brewassistant_sanity*.yaml` och exempel.
-- **34 namngivna HA-tjänster** deklareras i `custom_components/brewassistant/services.yaml` på detta `dev`-snapshot.
+- **34 namngivna HA-tjänster** deklareras i `custom_components/brewassistant/services.yaml` på detta `dev`-snapshot. Dessutom hittades **två kylningstjänster som registreras i `__init__.py` men saknar metadata i `services.yaml`**.
 - `custom_components/brewassistant/button.py` definierar BA-ägda operatörsknappar som `confirm_supervised_apply`, `cancel_supervised_apply`, `gf30_prepare_target`, `abort_brewday`, `rearm_brewday_control`, Mash-In/Sparge och learning.
 - Blandade frontendmönster: read-only observation, HA-entitetsredigering, `button.press` till BA-knappar, direkta `brewassistant.*`-tjänster och äldre `switch.brewzilla_*`-toggles.
 - **Detta är källkodsinventering, inte bevis på att varje action fungerar på fysisk hårdvara.** Referenser kan vara dynamiska i `custom:button-card` JavaScript och entity-ID kan vara omdöpta i användarens HA.
@@ -100,7 +100,7 @@ Alla filer har motsvarande `*_sv.yaml`-spegel. Sökväg: `dashboard/cards/<namn>
 `brewday_audit_start`, `brewday_audit_stop`,
 `brewday_audit_snapshot`, `brewday_audit_clear`,
 `cooling_confirm_override` och `cooling_clear_override` används från UI
-(plus övriga tjänster). **Tjänstdeklaration bevisar inte tillgänglighet i körande HA.**
+(plus övriga tjänster). **De två kylningstjänsterna är dynamiskt registrerade i `custom_components/brewassistant/__init__.py`, men saknas i `services.yaml`** och bör få korrekt servicebeskrivning som separat backendstädning. **Tjänstdeklaration eller registreringskod bevisar inte tillgänglighet i körande HA.**
 
 ## Första adapterkontraktet (förslag, ej implementerade entiteter)
 
